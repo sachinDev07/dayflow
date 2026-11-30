@@ -27,7 +27,8 @@ enum AppDestination {
 
   static AppDestination fromPath(String path) {
     return values.firstWhere(
-      (destination) => path == destination.path,
+      (destination) =>
+          path == destination.path || path.startsWith('${destination.path}/'),
       orElse: () => home,
     );
   }

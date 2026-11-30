@@ -8,10 +8,16 @@ import '../theme/design_tokens.dart';
 import 'app_destination.dart';
 
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.destination, required this.child});
+  const AppShell({
+    super.key,
+    required this.destination,
+    required this.child,
+    this.settingsSection = false,
+  });
 
   final AppDestination destination;
   final Widget child;
+  final bool settingsSection;
 
   @override
   Widget build(BuildContext context) {
@@ -19,10 +25,14 @@ class AppShell extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Back from a top-level destination returns Home; Back on Home exits.
     return PopScope(
-      canPop: destination == AppDestination.home,
+      canPop: destination == AppDestination.home || settingsSection,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && destination != AppDestination.home) {
-          context.go(AppDestination.home.path);
+          context.go(
+            settingsSection
+                ? AppDestination.settings.path
+                : AppDestination.home.path,
+          );
         }
       },
       child: Scaffold(
@@ -43,51 +53,53 @@ class AppShell extends StatelessWidget {
           child: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    DayflowSpace.page,
-                    DayflowSpace.xs,
-                    DayflowSpace.md,
-                    DayflowSpace.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: DayflowLaunchReveal(child: DayflowBrand()),
-                      ),
-                      if (destination == AppDestination.home ||
-                          destination == AppDestination.calendar ||
-                          destination == AppDestination.notes)
-                        IconButton(
-                          tooltip: 'Reminder settings',
-                          onPressed: () =>
-                              context.go(AppDestination.settings.path),
-                          icon: const Icon(LucideIcons.bell, size: 23),
+                if (!settingsSection)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      DayflowSpace.page,
+                      DayflowSpace.xs,
+                      DayflowSpace.md,
+                      DayflowSpace.xs,
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: DayflowLaunchReveal(child: DayflowBrand()),
                         ),
-                      if (destination != AppDestination.settings)
-                        IconButton(
-                          tooltip: 'Open settings',
-                          onPressed: () =>
-                              context.go(AppDestination.settings.path),
-                          icon: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colors.accentSurface,
-                              border: Border.all(color: colors.divider),
-                            ),
-                            child: Icon(
-                              LucideIcons.userRound,
-                              size: 21,
-                              color: Theme.of(context).colorScheme.primary,
+                        if (destination == AppDestination.home ||
+                            destination == AppDestination.calendar ||
+                            destination == AppDestination.notes)
+                          IconButton(
+                            tooltip: 'Reminder settings',
+                            onPressed: () => context.go('/settings/reminders'),
+                            icon: const Icon(LucideIcons.bell, size: 23),
+                          ),
+                        if (destination != AppDestination.settings)
+                          IconButton(
+                            tooltip: 'Open settings',
+                            onPressed: () =>
+                                context.go(AppDestination.settings.path),
+                            icon: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.accentSurface,
+                                border: Border.all(color: colors.divider),
+                              ),
+                              child: Icon(
+                                LucideIcons.userRound,
+                                size: 21,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
+                Expanded(
+                  child: Material(color: Colors.transparent, child: child),
                 ),
-                Expanded(child: child),
               ],
             ),
           ),
@@ -122,6 +134,8 @@ class AppShell extends StatelessWidget {
                       ? Icon(Icons.calendar_month_rounded, size: 26)
                       : item == AppDestination.notes
                       ? Icon(Icons.sticky_note_2_rounded, size: 26)
+                      : item == AppDestination.settings
+                      ? Icon(Icons.settings_rounded, size: 26)
                       : Icon(item.selectedIcon),
                   label: item.label,
                   tooltip: item.label,

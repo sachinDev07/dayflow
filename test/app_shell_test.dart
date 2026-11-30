@@ -37,6 +37,8 @@ void main() {
               ? 'Plan, track and stay consistent.'
               : destination == AppDestination.notes
               ? 'Capture ideas, thoughts and plans.'
+              : destination == AppDestination.settings
+              ? 'Personalize your DAYFLOW experience.'
               : 'Coming soon',
         ),
         findsOneWidget,

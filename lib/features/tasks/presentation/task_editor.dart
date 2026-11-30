@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/design_tokens.dart';
 import '../../../core/utils/local_date.dart';
+import '../../../core/utils/reminder_instant.dart';
 import '../../../core/widgets/dayflow_button.dart';
 import '../../../core/widgets/dayflow_text_field.dart';
 import '../../../database/database_providers.dart';
@@ -12,6 +13,7 @@ import '../application/task_providers.dart';
 import '../domain/task_entity.dart';
 import 'date_labels.dart';
 import 'task_date_choices.dart';
+import '../../reminders/presentation/task_reminder_field.dart';
 
 final class TaskEditorResult {
   const TaskEditorResult(this.task, {this.deleted = false});
@@ -58,6 +60,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
   late LocalDate _date;
   TaskPriority? _priority;
   String? _categoryId;
+  ReminderInstant? _reminder;
   late bool _expanded;
   bool _busy = false;
   bool _confirming = false;
@@ -74,6 +77,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     _date = task?.scheduledDate ?? widget.initialDate;
     _priority = task?.priority;
     _categoryId = task?.categoryId;
+    _reminder = task?.reminder;
     _expanded = task != null;
   }
 
@@ -84,7 +88,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       _description.text != (widget.task?.description ?? '') ||
       _date != (widget.task?.scheduledDate ?? widget.initialDate) ||
       _priority != widget.task?.priority ||
-      _categoryId != widget.task?.categoryId;
+      _categoryId != widget.task?.categoryId ||
+      _reminder?.epochMilliseconds !=
+          widget.task?.reminder?.epochMilliseconds ||
+      _reminder?.timezone != widget.task?.reminder?.timezone;
 
   @override
   void dispose() {
@@ -144,6 +151,13 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
 
   Future<void> _save() async {
     if (_busy || !_form.currentState!.validate()) return;
+    if (_reminder != null &&
+        _reminder?.epochMilliseconds !=
+            widget.task?.reminder?.epochMilliseconds &&
+        !_reminder!.utc.isAfter(ref.read(localClockProvider)().toUtc())) {
+      _showError('Choose a future reminder time or remove the reminder.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -158,7 +172,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             : _description.text.trim(),
         priority: _priority,
         categoryId: _categoryId,
-        reminder: widget.task?.reminder,
+        reminder: _reminder,
       );
       final task = widget.task == null
           ? await repository.create(input)
@@ -412,6 +426,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                                         : () => _chooseCategory(available),
                                   ),
                                 const Divider(),
+                                TaskReminderField(
+                                  value: _reminder,
+                                  taskDate: _date,
+                                  enabled: !_busy,
+                                  onChanged: (value) =>
+                                      setState(() => _reminder = value),
+                                ),
+                                const Divider(),
                                 const SizedBox(height: 16),
                                 DayflowTextField(
                                   label: 'Description (optional)',
@@ -420,13 +442,6 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                                   enabled: !_busy,
                                   maxLines: 3,
                                 ),
-                                if (widget.task?.reminder != null)
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 12),
-                                    child: Text(
-                                      'Your existing reminder is retained when you edit this task.',
-                                    ),
-                                  ),
                                 const SizedBox(height: 12),
                               ],
                             ],

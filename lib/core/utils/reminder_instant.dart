@@ -1,5 +1,5 @@
 /// Absolute reminder instant. Travel changes its displayed local time, not UTC.
-/// IANA timezone context is informational until M7 defines reminder UI behavior.
+/// IANA timezone context records the selection location; UTC stays authoritative.
 final class ReminderInstant {
   ReminderInstant(DateTime instant, {String? timezone})
     : epochMilliseconds = instant.toUtc().millisecondsSinceEpoch,
