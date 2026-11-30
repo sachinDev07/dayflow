@@ -1,4 +1,6 @@
 import 'package:dayflow/features/tasks/application/task_providers.dart';
+import 'package:dayflow/features/calendar/application/calendar_providers.dart';
+import 'package:dayflow/features/notes/application/note_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +11,8 @@ ProviderContainer shellContainer() {
       currentTimeProvider.overrideWithValue(DateTime(2026, 11, 18, 10)),
       tasksOnDateProvider.overrideWith((ref, date) => Stream.value([])),
       activeCategoriesProvider.overrideWith((ref) => Stream.value([])),
+      calendarMonthProvider.overrideWith((ref, month) => Stream.value([])),
+      notesProvider.overrideWith((ref) => Stream.value([])),
     ],
   );
   addTearDown(container.dispose);

@@ -47,6 +47,15 @@ void main() {
         contrast(theme.colorScheme.primary, colors.canvas),
         greaterThanOrEqualTo(4.5),
       );
+      expect(
+        contrast(
+          theme.navigationBarTheme.labelTextStyle!.resolve({
+            WidgetState.selected,
+          })!.color!,
+          colors.canvas,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
     }
   });
 

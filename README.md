@@ -10,9 +10,9 @@ Android-first, offline-first personal productivity companion built with Flutter,
 
 M1 is complete and committed in `4bf3f06`. M2 implements the design system using the supplied [design references](design-preferences/) and [approved logo](design-preferences/dayflow_app_icon.png), committed in `0f54526`. M3 adds the offline database foundation in `af80e6c`. The project uses Kotlin and application ID `com.dayflow.dayflow`. See [M2_DESIGN_SYSTEM.md](M2_DESIGN_SYSTEM.md) for design decisions and [M3_DATABASE_FOUNDATION.md](M3_DATABASE_FOUNDATION.md) for persistence architecture, data rules, verification, and the future Kotlin database contract.
 
-The app opens Home and provides Home, Calendar, Notes, Insights, and Settings navigation through GoRouter, with Riverpod provisioning and disposal of the router. Top-level tab changes replace the destination rather than accumulating history. Android Back returns to Home from another tab, then exits from Home. The shell uses the supplied logo, bundled Plus Jakarta Sans, Lucide line icons, compact headings, pale lavender surfaces, and purple selected navigation. M4 connects Home to saved tasks; later destinations remain clearly marked as coming soon. See [M4_CORE_TASK_MANAGEMENT.md](M4_CORE_TASK_MANAGEMENT.md) for implementation decisions and verification.
+The app opens Home and provides Home, Calendar, Notes, Insights, and Settings navigation through GoRouter, with Riverpod provisioning and disposal of the router. Top-level tab changes replace the destination rather than accumulating history. Android Back returns to Home from another tab, then exits from Home. The shell uses the supplied logo, bundled Plus Jakarta Sans, Lucide line icons, compact headings, pale lavender surfaces, and purple selected navigation. M4 connects Home to saved tasks, M5 adds Calendar, and M6 adds Notes; Insights and Settings remain marked as coming soon. See [M4_CORE_TASK_MANAGEMENT.md](M4_CORE_TASK_MANAGEMENT.md), [M5_CALENDAR.md](M5_CALENDAR.md), and [M6_NOTES.md](M6_NOTES.md) for implementation decisions and verification.
 
-Both light and dark design themes exist, with light as the product default. Stored theme preferences are available in M3; applying them and user-facing appearance settings belong to M7. Home now provides date selection, real task progress, pending/completed lists, Quick Add/Edit, completion/reopening, and delete/undo. The shared sheet follows the approved v4 task flow and protects unsaved drafts. Calendar, notes UI, reminders, insights, and the native companion remain later milestones.
+Both light and dark design themes exist, with light as the product default. Stored theme preferences are available in M3; applying them and user-facing appearance settings belong to M7. Home provides date selection, real task progress, pending/completed lists, Quick Add/Edit, completion/reopening, and delete/undo. Calendar adds monthly navigation, live task/note indicators, selected-day tasks, and the same task editor with the selected date. The shared sheet follows the approved v4 task flow and protects unsaved drafts. Notes adds independent writing, search, pins, optional associations, checklists and Android sharing. Reminders, insights, and the native companion remain later milestones.
 
 ## Development environment
 
@@ -168,6 +168,28 @@ Completed tasks can be expanded and reopened. Deletion asks for confirmation and
 Reminder controls/scheduling and category management remain M7; Calendar is M5 and will reuse this task form. No new packages, schema changes, native services, or permissions are added in M4. Detailed checks and local Android artifacts are recorded in the M4 document.
 
 M4 verification completed on 18 November 2026: all 38 tests passed, analysis and formatting passed, and the final Android debug APK built successfully. Android 16/API 36 emulator checks verified creation, completion/reopening, editing, delete/undo, and persistence after force-stop/relaunch. The temporary task was soft-deleted after verification. The final APK is `build/app/outputs/flutter-apk/app-debug.apk`; a final Home screenshot is `build/m4-home-final.png`. M5 (Calendar) is next.
+
+The 25 November Home visual revision aligns the screen more closely with the approved reference: a full seven-day selector, lavender Today pill, compact progress ring, colored task labels, filled completion checks, lighter illustrated empty state, refined header/navigation, and purple gradients. At large text sizes the week wraps; task entry, editing, completion, and undo keep using the existing repositories. Test-only UI review renders are in `build/ui-review/`. See the M4 document for review and verification details.
+
+Revision checks: 43 tests passed, analysis and formatting passed, and the Android APK built successfully. Installable output is `build/dayflow-ui-refresh-debug.apk`. The current emulator runtime check was blocked by repeated Android system-server failures during boot, before installation; this revision's visual review used actual Flutter widget renders.
+
+## M5 Calendar
+
+The Calendar screen follows the approved Calendar board using the accepted Home theme. It supports month arrows, date-picker jumps, Today, adjacent-month selection, and a reactive selected-day task list. Purple circles indicate tasks; teal diamonds indicate dated notes. Marker counts come from one bounded SQLite aggregate query over the visible grid, excluding deleted records and undated notes.
+
+Quick Add receives the selected Calendar date. Editing, completion/reopening, deletion and Undo reuse the existing task flow and keep Home and Calendar on the same data source. Month arithmetic handles leap years, month-end clamping, and supported year limits. Loading and failed indicator/task reads have independent recovery states.
+
+There are no schema, package, or native permission changes. Notes editing remains M6. Detailed assumptions, tests, and review-render commands are in [M5_CALENDAR.md](M5_CALENDAR.md); Calendar renders are in `build/ui-review/`.
+
+M5 verification completed on 26 November 2026: all 60 tests passed, static analysis and formatting passed, and the Android debug APK built successfully. Android 16/API 36 emulator checks verified monthly navigation, Today, selected-date task creation, live markers/counts, shared Home data, completion/reopening, and delete/undo. The temporary task was soft-deleted after checking. Installable output is `build/dayflow-m5-calendar-debug.apk`; the cleaned Calendar capture is `build/m5-calendar-final.png`. M6 (Notes) is next.
+
+## M6 Notes
+
+The Notes screen follows the approved Notes board and accepted Home theme. It supports pinned/recent groups, title/content search, existing-category filters, quick creation, a writing sheet, and a separate reading view. Notes need neither a task nor a date; optional associations update Calendar's existing indicators from the shared SQLite store.
+
+The editor preserves plain text, line breaks, bullets and simple checklists, with explicit Save, unsaved-change confirmation and failure recovery. Empty notes are rejected. The reading view supports edit, pin/unpin, checklist updates, deletion/Undo and Android text sharing. A small injectable platform channel opens the Android share sheet without new permissions or dependencies. No schema changes are required. See [M6_NOTES.md](M6_NOTES.md) for assumptions and verification.
+
+M6 checks on 30 November 2026: all 76 tests passed, analysis found no issues, formatting checked 93 Dart files, and the Android debug APK built successfully. Android 16/API 36 checks verified creation, dated-note markers, persistence after restart, pinning, checklists, delete/Undo and the native Sharesheet. Successful final checks used temporary software-rendering launch flags after Windows emulator process crashes; the APK retains its normal rendering configuration. The temporary note was soft-deleted afterward. Installable output is `build/dayflow-m6-notes-debug.apk`; Flutter review renders are in `build/ui-review/`. M7 (Reminders and Settings) is next.
 
 ## Version control
 

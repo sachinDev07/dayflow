@@ -24,7 +24,8 @@ class DayflowBrand extends StatelessWidget {
             'DAYFLOW',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontSize: 18, letterSpacing: -0.6),
           ),
         ),
       ],

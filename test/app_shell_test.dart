@@ -21,7 +21,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('DAYFLOW'), findsOneWidget);
-    expect(find.text('Your day. Your pace. Your progress.'), findsOneWidget);
+    expect(find.text('Let’s make today productive.'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
 
     for (final destination in AppDestination.values.skip(1)) {
@@ -31,7 +31,16 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         destination.index,
       );
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(
+        find.text(
+          destination == AppDestination.calendar
+              ? 'Plan, track and stay consistent.'
+              : destination == AppDestination.notes
+              ? 'Capture ideas, thoughts and plans.'
+              : 'Coming soon',
+        ),
+        findsOneWidget,
+      );
       expect(container.read(appRouterProvider).canPop(), isFalse);
     }
 

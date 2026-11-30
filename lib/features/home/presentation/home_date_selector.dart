@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +9,8 @@ import '../../../app/theme/design_tokens.dart';
 import '../../../core/utils/local_date.dart';
 import '../../tasks/presentation/date_labels.dart';
 
-class HomeDateSelector extends StatefulWidget {
+/// A full week at normal text sizes; large text wraps without clipping days.
+class HomeDateSelector extends StatelessWidget {
   const HomeDateSelector({
     super.key,
     required this.selected,
@@ -16,47 +21,15 @@ class HomeDateSelector extends StatefulWidget {
   final LocalDate today;
   final ValueChanged<LocalDate> onSelected;
 
-  @override
-  State<HomeDateSelector> createState() => _HomeDateSelectorState();
-}
-
-class _HomeDateSelectorState extends State<HomeDateSelector> {
-  final _scroll = ScrollController();
-  LocalDate get selected => widget.selected;
-  LocalDate get today => widget.today;
-  ValueChanged<LocalDate> get onSelected => widget.onSelected;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _revealSelected();
-  }
-
-  @override
-  void didUpdateWidget(HomeDateSelector oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != selected) _revealSelected();
-  }
-
-  void _revealSelected() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final width = 48 + 14 * (scale - 1).clamp(0, 3);
-      final index =
-          DateTime.utc(selected.year, selected.month, selected.day).weekday - 1;
-      final offset =
-          index * (width + 6) +
-          width / 2 -
-          _scroll.position.viewportDimension / 2;
-      _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
+  void _moveWeek(int direction) {
+    final result = DateTime.utc(
+      selected.year,
+      selected.month,
+      selected.day + direction * 7,
+    );
+    if (result.year >= 1 && result.year <= 9999) {
+      onSelected(LocalDate.fromDateTime(result));
+    }
   }
 
   @override
@@ -67,7 +40,6 @@ class _HomeDateSelectorState extends State<HomeDateSelector> {
       selected.month,
       selected.day,
     ).weekday;
-    // Keep boundary years within the supported calendar range.
     final start = DateTime.utc(
       selected.year,
       selected.month,
@@ -77,124 +49,210 @@ class _HomeDateSelectorState extends State<HomeDateSelector> {
         .where((date) => date.year >= 1 && date.year <= 9999)
         .map(LocalDate.fromDateTime)
         .toList();
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(
-              child: TextButton.icon(
-                key: const ValueKey('home-date-picker'),
-                onPressed: () async {
-                  final date = await pickTaskDate(context, selected);
-                  if (date != null) onSelected(date);
-                },
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(LucideIcons.chevronDown, size: 18),
-                label: Text(dateLabel(context, selected)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('home-date-picker'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.text,
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.centerLeft,
+                    textStyle: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: () async {
+                    final date = await pickTaskDate(context, selected);
+                    if (date != null && context.mounted) onSelected(date);
+                  },
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(LucideIcons.chevronDown, size: 18),
+                  label: Text(dateLabel(context, selected)),
+                ),
               ),
             ),
             TextButton(
+              key: const ValueKey('return-today'),
+              style: TextButton.styleFrom(
+                backgroundColor: colors.accentSurface,
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                minimumSize: const Size(72, 36),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
               onPressed: () => onSelected(today),
               child: const Text('Today'),
             ),
           ],
         ),
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Previous week',
-              onPressed: selected.compareTo(LocalDate(1, 1, 8)) < 0
-                  ? null
-                  : () => onSelected(selected.addDays(-7)),
-              icon: const Icon(LucideIcons.chevronLeft, size: 18),
-            ),
-            Expanded(
-              child: SizedBox(
-                height: 72 * scale.clamp(1, 4),
-                child: ListView.separated(
-                  controller: _scroll,
-                  scrollDirection: Axis.horizontal,
-                  itemCount: days.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 6),
-                  itemBuilder: (context, index) {
-                    final day = days[index];
-                    final chosen = day == selected;
-                    return Semantics(
-                      selected: chosen,
-                      label:
-                          '${dateLabel(context, day)}${day == today ? ', today' : ''}',
-                      button: true,
-                      child: Material(
-                        color: chosen ? colors.actionEnd : colors.surface,
-                        borderRadius: BorderRadius.circular(
-                          DayflowRadius.input,
-                        ),
-                        child: InkWell(
-                          key: ValueKey('day-$day'),
-                          borderRadius: BorderRadius.circular(
-                            DayflowRadius.input,
-                          ),
+        const SizedBox(height: 7),
+        Semantics(
+          hint: 'Swipe left or right to change week. You can also choose any date above.',
+          customSemanticsActions: {
+            const CustomSemanticsAction(label: 'Previous week'): () =>
+                _moveWeek(-1),
+            const CustomSemanticsAction(label: 'Next week'): () => _moveWeek(1),
+          },
+          child: GestureDetector(
+            onHorizontalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0).abs() > 100) {
+                _moveWeek(details.primaryVelocity! < 0 ? 1 : -1);
+              }
+            },
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = scale <= 1.3
+                    ? 7
+                    : scale <= 1.8
+                    ? 4
+                    : 3;
+                final width =
+                    (constraints.maxWidth - 6 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 6,
+                  runSpacing: 8,
+                  children: [
+                    for (final day in days)
+                      SizedBox(
+                        width: width,
+                        child: _DayCell(
+                          date: day,
+                          weekday:
+                              weekdays[DateTime.utc(
+                                    day.year,
+                                    day.month,
+                                    day.day,
+                                  ).weekday -
+                                  1],
+                          selected: day == selected,
+                          today: day == today,
+                          height: math.max(62, 62 * scale),
                           onTap: () => onSelected(day),
-                          child: SizedBox(
-                            width: 48 + 14 * (scale - 1).clamp(0, 3),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  MaterialLocalizations.of(context)
-                                      .narrowWeekdays[DateTime.utc(
-                                        day.year,
-                                        day.month,
-                                        day.day,
-                                      ).weekday %
-                                      7],
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: chosen
-                                            ? colors.onAction
-                                            : colors.secondaryText,
-                                      ),
-                                ),
-                                Text(
-                                  '${day.day}',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: chosen
-                                            ? colors.onAction
-                                            : colors.text,
-                                      ),
-                                ),
-                                if (day == today)
-                                  Icon(
-                                    LucideIcons.circle,
-                                    size: 5,
-                                    color: chosen
-                                        ? colors.onAction
-                                        : colors.actionEnd,
-                                  ),
-                              ],
-                            ),
-                          ),
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
+                  ],
+                );
+              },
             ),
-            IconButton(
-              tooltip: 'Next week',
-              onPressed: selected.compareTo(LocalDate(9999, 12, 24)) > 0
-                  ? null
-                  : () => onSelected(selected.addDays(7)),
-              icon: const Icon(LucideIcons.chevronRight, size: 18),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.date,
+    required this.weekday,
+    required this.selected,
+    required this.today,
+    required this.height,
+    required this.onTap,
+  });
+  final LocalDate date;
+  final String weekday;
+  final bool selected;
+  final bool today;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DayflowColors.of(context);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${dateLabel(context, date)}${today ? ', today' : ''}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? colors.purple.withValues(alpha: .20)
+                  : colors.purple.withValues(alpha: dark ? .03 : .04),
+              blurRadius: selected ? 10 : 5,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-      ],
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [colors.actionStart, colors.actionEnd],
+                    )
+                  : null,
+              color: selected ? null : colors.canvas,
+              border: selected ? null : Border.all(color: colors.divider),
+            ),
+            child: InkWell(
+              key: ValueKey('day-$date'),
+              onTap: onTap,
+              child: SizedBox(
+                height: height,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      weekday,
+                      maxLines: 1,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 11,
+                        height: 1.2,
+                        color: selected
+                            ? colors.onAction
+                            : colors.secondaryText,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${date.day}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 17,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? colors.onAction : colors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: today
+                            ? (selected
+                                  ? colors.onAction
+                                  : theme.colorScheme.primary)
+                            : Colors.transparent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

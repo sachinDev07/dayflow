@@ -15,6 +15,8 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = DayflowColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     // Back from a top-level destination returns Home; Back on Home exits.
     return PopScope(
       canPop: destination == AppDestination.home,
@@ -24,37 +26,76 @@ class AppShell extends StatelessWidget {
         }
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  DayflowSpace.page,
-                  DayflowSpace.sm,
-                  DayflowSpace.md,
-                  DayflowSpace.sm,
-                ),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: DayflowLaunchReveal(child: DayflowBrand()),
-                    ),
-                    if (destination != AppDestination.settings)
-                      IconButton(
-                        tooltip: 'Open settings',
-                        onPressed: () =>
-                            context.go(AppDestination.settings.path),
-                        icon: const Icon(LucideIcons.circleUserRound, size: 24),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? [colors.canvas, colors.canvas, colors.surface]
+                  : const [
+                      Color(0xFFFCFAFF),
+                      Color(0xFFFFFFFF),
+                      Color(0xFFFCFAFF),
+                    ],
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    DayflowSpace.page,
+                    DayflowSpace.xs,
+                    DayflowSpace.md,
+                    DayflowSpace.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: DayflowLaunchReveal(child: DayflowBrand()),
                       ),
-                  ],
+                      if (destination == AppDestination.home ||
+                          destination == AppDestination.calendar ||
+                          destination == AppDestination.notes)
+                        IconButton(
+                          tooltip: 'Reminder settings',
+                          onPressed: () =>
+                              context.go(AppDestination.settings.path),
+                          icon: const Icon(LucideIcons.bell, size: 23),
+                        ),
+                      if (destination != AppDestination.settings)
+                        IconButton(
+                          tooltip: 'Open settings',
+                          onPressed: () =>
+                              context.go(AppDestination.settings.path),
+                          icon: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.accentSurface,
+                              border: Border.all(color: colors.divider),
+                            ),
+                            child: Icon(
+                              LucideIcons.userRound,
+                              size: 21,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(child: child),
-            ],
+                Expanded(child: child),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: DecoratedBox(
           decoration: BoxDecoration(
+            color: colors.canvas,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
               top: BorderSide(color: DayflowColors.of(context).divider),
             ),
@@ -75,7 +116,13 @@ class AppShell extends StatelessWidget {
                 NavigationDestination(
                   key: ValueKey(item.path),
                   icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon),
+                  selectedIcon: item == AppDestination.home
+                      ? Icon(Icons.home_rounded, size: 27)
+                      : item == AppDestination.calendar
+                      ? Icon(Icons.calendar_month_rounded, size: 26)
+                      : item == AppDestination.notes
+                      ? Icon(Icons.sticky_note_2_rounded, size: 26)
+                      : Icon(item.selectedIcon),
                   label: item.label,
                   tooltip: item.label,
                 ),

@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/calendar/presentation/calendar_screen.dart';
+import '../../features/notes/presentation/notes_screen.dart';
+import '../../features/notes/presentation/note_detail_screen.dart';
 import '../shell/app_destination.dart';
 import '../shell/app_shell.dart';
 import '../shell/destination_placeholder.dart';
@@ -22,12 +25,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               path: destination.path,
               pageBuilder: (context, state) => NoTransitionPage<void>(
                 key: state.pageKey,
-                child: destination == AppDestination.home
-                    ? const HomeScreen()
-                    : DestinationPlaceholder(destination: destination),
+                child: switch (destination) {
+                  AppDestination.home => const HomeScreen(),
+                  AppDestination.calendar => const CalendarScreen(),
+                  AppDestination.notes => const NotesScreen(),
+                  _ => DestinationPlaceholder(destination: destination),
+                },
               ),
             ),
         ],
+      ),
+      GoRoute(
+        path: '/notes/:noteId',
+        builder: (context, state) =>
+            NoteDetailScreen(id: state.pathParameters['noteId']!),
       ),
     ],
   );

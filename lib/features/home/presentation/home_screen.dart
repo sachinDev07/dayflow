@@ -5,16 +5,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../core/widgets/dayflow_button.dart';
 import '../../../core/widgets/dayflow_empty_state.dart';
-import '../../../core/widgets/dayflow_surface.dart';
 import '../../../database/database_providers.dart';
 import '../../tasks/application/task_providers.dart';
 import '../../tasks/domain/daily_tasks.dart';
 import '../../tasks/domain/task_entity.dart';
-import '../../tasks/presentation/task_editor.dart';
+import '../../tasks/presentation/task_interactions.dart';
 import '../../tasks/presentation/task_row.dart';
 import '../../../app/theme/design_tokens.dart';
 import 'daily_progress.dart';
 import 'home_date_selector.dart';
+import '../../../core/widgets/dayflow_task_empty_state.dart';
+import '../../../core/widgets/dayflow_quick_add_button.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -27,9 +28,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
   // Null follows the current day across midnight and foreground resumes.
   LocalDate? _selected;
-  bool _showCompleted = false;
+  bool _showCompleted = true;
   final Set<String> _busy = {};
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final _tasksHeadingKey = GlobalKey();
+
+  void _viewTasks() {
+    setState(() => _showCompleted = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final heading = _tasksHeadingKey.currentContext;
+      if (mounted && heading != null) {
+        Scrollable.ensureVisible(
+          heading,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : DayflowMotion.interaction,
+        );
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -48,62 +65,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (state == AppLifecycleState.resumed) ref.invalidate(currentTimeProvider);
   }
 
-  Future<void> _edit(LocalDate date, [TaskEntity? task]) async {
-    final repository = ref.read(taskRepositoryProvider);
-    final messenger = _messengerKey.currentState!;
-    final result = await showTaskEditor(context, initialDate: date, task: task);
-    if (result == null || !mounted) return;
-    if (result.deleted) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text('Task deleted'),
-          duration: const Duration(seconds: 8),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              try {
-                await repository.restore(result.task.id);
-              } catch (_) {
-                if (mounted) {
-                  _message(
-                    'Couldn’t restore this task. Please try again.',
-                    retry: () => _restore(result.task.id),
-                  );
-                }
-              }
-            },
-          ),
-        ),
+  Future<void> _edit(LocalDate date, [TaskEntity? task]) =>
+      editTaskWithFeedback(
+        context,
+        repository: ref.read(taskRepositoryProvider),
+        messenger: _messengerKey.currentState!,
+        initialDate: date,
+        task: task,
       );
-    }
-  }
 
-  Future<void> _restore(String id) async {
-    try {
-      await ref.read(taskRepositoryProvider).restore(id);
-    } catch (_) {
-      if (mounted) {
-        _message(
-          'Couldn’t restore this task. Please try again.',
-          retry: () => _restore(id),
-        );
-      }
-    }
-  }
-
-  void _message(String text, {VoidCallback? retry}) {
-    final messenger = _messengerKey.currentState!;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(text),
-        action: retry == null
-            ? null
-            : SnackBarAction(label: 'Retry', onPressed: retry),
-      ),
-    );
-  }
+  void _message(String text) =>
+      showTaskMessage(_messengerKey.currentState!, text);
 
   Future<void> _toggle(TaskEntity task) async {
     if (_busy.contains(task.id)) return;
@@ -128,11 +100,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final categories = ref.watch(activeCategoriesProvider).asData?.value ?? [];
     final hour = now.hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? 'Good Morning'
         : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+        ? 'Good Afternoon'
+        : 'Good Evening';
     final colors = DayflowColors.of(context);
+    final empty = tasks.asData?.value.isEmpty ?? false;
+    final roomyEmptyState =
+        MediaQuery.sizeOf(context).height >= 700 &&
+        MediaQuery.textScalerOf(context).scale(14) <= 21;
 
     Widget row(TaskEntity task) => TaskRow(
       key: ValueKey(task.id),
@@ -149,34 +125,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         child: ScaffoldMessenger(
           key: _messengerKey,
           child: Scaffold(
+            backgroundColor: Colors.transparent,
             resizeToAvoidBottomInset: false,
             body: CustomScrollView(
               key: const PageStorageKey('home-scroll'),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          greeting,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          children: [
+                            Text(
+                              greeting,
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const Text(
+                              '👋',
+                              style: TextStyle(
+                                fontSize: 23,
+                                fontFamilyFallback: [
+                                  'Segoe UI Emoji',
+                                  'Noto Color Emoji',
+                                  'Apple Color Emoji',
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
-                        const Text('Your day. Your pace. Your progress.'),
-                        const SizedBox(height: 20),
+                        Text(
+                          'Let’s make today productive.',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontSize: 13),
+                        ),
+                        const SizedBox(height: 10),
                         HomeDateSelector(
                           selected: date,
                           today: today,
                           onSelected: (value) {
                             setState(() {
                               _selected = value == today ? null : value;
-                              _showCompleted = false;
+                              _showCompleted = true;
                             });
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
@@ -220,18 +222,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           child: DailyProgress(
                             tasks: day,
                             isToday: date == today,
+                            onViewTasks: _viewTasks,
                           ),
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 12, 0),
+                        padding: const EdgeInsets.fromLTRB(20, 6, 12, 0),
                         sliver: SliverToBoxAdapter(
                           child: Row(
+                            key: _tasksHeadingKey,
                             children: [
                               Expanded(
                                 child: Text(
                                   '${date == today ? 'Today’s' : 'Daily'} tasks (${day.pending.length})',
-                                  style: Theme.of(context).textTheme.titleLarge,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontSize: 18),
                                 ),
                               ),
                               IconButton(
@@ -241,6 +246,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   LucideIcons.plus,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: colors.accentSurface,
+                                  fixedSize: const Size(34, 34),
+                                  visualDensity: VisualDensity.compact,
+                                  tapTargetSize: MaterialTapTargetSize.padded,
+                                ),
                               ),
                             ],
                           ),
@@ -248,36 +259,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                       if (day.total == 0)
                         SliverPadding(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           sliver: SliverToBoxAdapter(
-                            child: DayflowSurface(
-                              child: DayflowEmptyState(
-                                title: date == today
-                                    ? 'No tasks for today'
-                                    : 'No tasks for this day',
-                                description:
-                                    'A clean slate. Add a task to get started.',
-                                icon: LucideIcons.clipboardList,
-                                action: DayflowButton(
-                                  label: 'Add Task',
-                                  icon: LucideIcons.plus,
-                                  onPressed: () => _edit(date),
-                                ),
-                              ),
+                            child: DayflowTaskEmptyState(
+                              showAddAction: roomyEmptyState,
+                              isToday: date == today,
+                              onAdd: () => _edit(date),
                             ),
                           ),
                         ),
                       if (day.total > 0 && day.pending.isEmpty)
                         const SliverToBoxAdapter(
                           child: Padding(
-                            padding: EdgeInsets.all(20),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
                             child: Text(
                               'All tasks complete. Make room for a little breathing space.',
                             ),
                           ),
                         ),
                       SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         sliver: SliverList.builder(
                           itemCount: day.pending.length,
                           itemBuilder: (context, index) =>
@@ -291,6 +295,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             child: Semantics(
                               expanded: _showCompleted,
                               child: ListTile(
+                                minTileHeight: 48,
                                 contentPadding: EdgeInsets.zero,
                                 key: const ValueKey('completed-section'),
                                 title: Text(
@@ -313,7 +318,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                         if (_showCompleted)
                           SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             sliver: SliverList.builder(
                               itemCount: day.completed.length,
                               itemBuilder: (context, index) =>
@@ -327,15 +332,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 const SliverToBoxAdapter(child: SizedBox(height: 100)),
               ],
             ),
-            floatingActionButton: FloatingActionButton(
-              shape: const CircleBorder(),
-              key: const ValueKey('quick-add'),
-              tooltip: 'Quick Add',
-              backgroundColor: colors.actionEnd,
-              foregroundColor: colors.onAction,
-              onPressed: () => _edit(date),
-              child: const Icon(LucideIcons.plus),
-            ),
+            floatingActionButton: empty && roomyEmptyState
+                ? null
+                : DayflowQuickAddButton(
+                    key: const ValueKey('quick-add'),
+                    onPressed: () => _edit(date),
+                  ),
           ),
         ),
       ),

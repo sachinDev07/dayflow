@@ -6,12 +6,12 @@ Completed 18 November 2026 (Asia/Calcutta), on the M3 implementation in `af80e6c
 
 Home now consumes saved tasks. Its hierarchy follows `design-preferences/01_dayflow_home_dashboard_design.png`: existing exact logo/header, compact greeting, date selection, modest progress summary, pending task rows, collapsible completed tasks, Quick Add, and the existing five destinations. `02_dayflow_add_edit_task_flow_v4.png` takes precedence for the compact Add/Edit sheet. Poster backgrounds, fabricated avatars, sample tasks, and example statistics are not application data.
 
-The progress display uses a slim animated bar to keep tasks prominent. Shared M2 typography, lavender surfaces, darker accessible purple actions, spacing, and light/dark themes are retained. Completion uses a brief check transition. Reduced motion skips these transitions.
+The progress display uses a compact animated ring beside the real task count, aligned with the approved Home board. Shared typography, lavender surfaces, accessible purple gradients, and light/dark themes are retained. Completed rows use filled purple checks and a soft lavender background. Reduced motion skips animated transitions.
 
 Implemented flows:
 
 - Select a day in the horizontal week strip, move by week, choose an arbitrary date, or return to Today.
-- Read pending tasks for that date and expand completed tasks to edit or reopen them.
+- Read pending tasks for that date and edit/reopen completed tasks. The completed section starts expanded and can be collapsed.
 - Quick Add opens the shared sheet with immediate title focus. Today/Tomorrow/Pick Date remain visible before expanding optional fields.
 - Save a required nonblank title and scheduled date, with optional priority, existing category, and description. Editing uses the same form with saved values, including nullable-value clearing.
 - Complete or reopen tasks; progress is derived from active records for the selected date, including safe zero-task and all-complete states.
@@ -64,5 +64,28 @@ flutter run -d <android-device-id>
 The device check used the existing DAYFLOW API 36 AVD with 2 cores, 2 GB RAM, software rendering, and a 720x1600 display override at density 280. Gradle was stopped before launching it. This host showed memory pressure, a slow Android cold boot, a System UI timeout, and intermittent UI automation interruptions. An installation attempted during startup failed; retrying after boot with a non-streamed install succeeded. The final app was verified after these interruptions, and the emulator was stopped afterward.
 
 These debug/emulator checks do not establish production performance, physical-device coverage, older Android behavior, or Kotlin concurrency safety.
+
+## Home visual alignment: 25 November 2026
+
+The user's comparison identified that the initial M4 screen differed from the approved Home reference. This revision uses `01_dayflow_home_dashboard_design.png` as the direct visual target, correcting the clipped week, centered date heading, large progress-bar card, loose spacing, plain task metadata, and oversized empty-state card.
+
+- All seven days appear together with Mon–Sun labels at normal text sizes. Selected dates use a purple gradient and Today has a lavender pill. Swipe the week to move forward/back; screen readers have Previous/Next week actions, and the heading still opens the full date picker. At larger text sizes, the days wrap into rows instead of clipping.
+- A compact ring and divider sit beside the daily summary on a lavender gradient. Tapping the summary reveals the task section. Counters continue to use saved tasks.
+- The header, greeting, supporting text, task headings, and row spacing are more compact. The app keeps the exact logo and uses a neutral local-profile silhouette. The bell opens the existing Settings destination; notification scheduling remains M7.
+- Actual priority/category values appear in colored pills. Completed rows show their real completion time; pending rows show a reminder time only when one is stored. No example times, tasks, avatars, or percentages are added to application data.
+- The empty screen uses a code-drawn checklist illustration and one primary Add Task action. The floating button appears on days with tasks; on short screens or at large text sizes it also replaces the empty-state action to keep Quick Add reachable. Both entrances use the existing shared editor.
+- Navigation uses the reference's filled Home selection. Action gradients and selected navigation labels retain readable contrast. Database schema, dependencies, native configuration, and task persistence logic are unchanged.
+
+`test/home/home_reference_test.dart` renders the real Flutter screens with isolated, test-only records. It checks the full week, progress-card size, task placement, empty-state action, dark theme, large-text wrapping, and week navigation. Review PNGs can be regenerated with bundled fonts and icons:
+
+```powershell
+flutter test test/home/home_reference_test.dart --concurrency=1 --dart-define=DAYFLOW_EXPORT_PREVIEWS=true
+```
+
+The images are written to ignored `build/ui-review/` output: `home-empty.png`, `home-populated.png`, `home-dark.png`, and `home-large-text.png`. These are Flutter widget renders; their sample records exist only in the tests. They were visually inspected with the bundled typography, icons, and exact logo loaded.
+
+Revision verification: all 43 tests passed, including five new Home layout/navigation checks and the existing SQLite task workflows. Static analysis found no issues; formatting checked 70 Dart files. The Android debug build succeeded and retains application ID `com.dayflow.dayflow`, minimum API 24, and target API 36. A distinctly named copy for installation is `build/dayflow-ui-refresh-debug.apk`.
+
+The 25 November Android runtime attempt could not complete: the existing API 36 emulator repeatedly restarted Android's system server during cold boot, before the revised DAYFLOW APK was installed. The emulator automatically raised the requested 2 GB allocation to 2,560 MB. Gradle had been stopped first, but the host was under memory pressure. No app data was cleared, and the emulator was stopped afterward. Current-revision device validation remains unverified; the earlier 18 November device results above apply to the original M4 build.
 
 M5 is next: monthly Calendar navigation, task/note indicators, selected-day tasks, and the shared task form receiving the selected calendar date.

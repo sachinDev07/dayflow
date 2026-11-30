@@ -13,6 +13,12 @@ final class NoteInput {
   final LocalDate? date;
   final String? categoryId;
   final String? linkedTaskId;
+
+  void validate() {
+    if ((title?.trim().isEmpty ?? true) && content.trim().isEmpty) {
+      throw ArgumentError('Write a title or some note content.');
+    }
+  }
 }
 
 final class NoteEntity {

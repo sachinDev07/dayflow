@@ -119,7 +119,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       space: 1,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 72,
+      height: 68,
       backgroundColor: colors.canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -128,7 +128,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         (states) => IconThemeData(
           size: 23,
           color: states.contains(WidgetState.selected)
-              ? primary
+              ? (dark ? colors.lavender : const Color(0xFF7953F2))
               : colors.secondaryText,
         ),
       ),
@@ -140,7 +140,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
               ? FontWeight.w600
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
-              ? primary
+              ? (dark ? colors.lavender : const Color(0xFF7953F2))
               : colors.secondaryText,
         ),
       ),

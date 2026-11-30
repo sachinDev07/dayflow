@@ -121,7 +121,7 @@ void main() {
     (tester) async {
       await launch(tester);
       expect(find.text('No tasks for today'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       expect(
         tester
@@ -139,9 +139,9 @@ void main() {
       await tester.pumpAndSettle();
       final task = (await tasks.onDate(today)).single;
       expect(task.title, 'Plan a calm day');
-      expect(find.text('0 of 1 tasks completed · 0%'), findsOneWidget);
+      expect(find.text('0 of 1 tasks completed'), findsOneWidget);
       await tapVisible(tester, find.byKey(ValueKey('toggle-${task.id}')));
-      expect(find.text('1 of 1 tasks completed · 100%'), findsOneWidget);
+      expect(find.text('1 of 1 tasks completed'), findsOneWidget);
       expect((await tasks.get(task.id))!.completedAt, isNotNull);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('completed-section')),
@@ -154,10 +154,12 @@ void main() {
             .first,
       );
       await tapVisible(tester, find.byKey(const ValueKey('completed-section')));
+      expect(find.byKey(ValueKey('toggle-${task.id}')), findsNothing);
+      await tapVisible(tester, find.byKey(const ValueKey('completed-section')));
       await tapVisible(tester, find.byKey(ValueKey('toggle-${task.id}')));
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 1 tasks completed · 0%'), findsOneWidget);
+      expect(find.text('0 of 1 tasks completed'), findsOneWidget);
       expect((await tasks.get(task.id))!.completedAt, isNull);
       expect(tester.takeException(), isNull);
     },
@@ -205,11 +207,11 @@ void main() {
       await tester.tap(find.text('Delete task').last);
       await tester.pumpAndSettle();
       expect(await tasks.get(task.id), isNull);
-      expect(find.text('0 of 0 tasks completed · 0%'), findsOneWidget);
+      expect(find.text('0 of 0 tasks completed'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect((await tasks.get(task.id))!.id, task.id);
-      expect(find.text('0 of 1 tasks completed · 0%'), findsOneWidget);
+      expect(find.text('0 of 1 tasks completed'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -218,7 +220,7 @@ void main() {
     'Today/Tomorrow and arbitrary selected date reach the same shared form',
     (tester) async {
       await launch(tester);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       await type(tester, find.byType(TextFormField).first, 'Tomorrow task');
       await tapVisible(
@@ -232,7 +234,7 @@ void main() {
       expect(find.text('Tomorrow task'), findsNothing);
       await tapVisible(tester, find.byKey(ValueKey('day-${today.addDays(1)}')));
       expect(find.text('Tomorrow task'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TaskEditor>(find.byType(TaskEditor)).initialDate,
@@ -279,7 +281,7 @@ void main() {
     'Unsaved changes survive Back and barrier tap until explicitly discarded',
     (tester) async {
       await launch(tester);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       await type(tester, find.byType(TextFormField).first, 'Do not lose this');
       await tester.tapAt(const Offset(10, 10));
@@ -310,7 +312,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('No tasks for today'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       await type(tester, find.byType(TextFormField).first, '   ');
       await tester.tap(find.text('Save Task'));
@@ -350,7 +352,7 @@ void main() {
       expect((await tasks.get(first.id))!.isCompleted, isFalse);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 110 tasks completed · 0%'), findsOneWidget);
+      expect(find.text('0 of 110 tasks completed'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Task 109'),
         500,
@@ -379,7 +381,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       addTearDown(tester.view.resetViewInsets);
       await launch(tester, theme: ThemeMode.dark);
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       await type(tester, find.byType(TextFormField).first, 'A readable task');
       final save = find.text('Save Task');
@@ -404,7 +406,7 @@ void main() {
       now = DateTime(2026, 11, 19, 8);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TaskEditor>(find.byType(TaskEditor)).initialDate,
@@ -416,7 +418,7 @@ void main() {
       now = DateTime(2026, 11, 20, 8);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('quick-add')));
+      await tapVisible(tester, find.byKey(const ValueKey('quick-add')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TaskEditor>(find.byType(TaskEditor)).initialDate,

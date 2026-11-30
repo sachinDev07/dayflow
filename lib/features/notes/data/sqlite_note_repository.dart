@@ -14,6 +14,7 @@ final class SqliteNoteRepository implements NoteRepository {
 
   @override
   Future<NoteEntity> create(NoteInput input) => _db.transaction(() async {
+    input.validate();
     await requireActiveCategory(_db, input.categoryId);
     await requireActiveTask(_db, input.linkedTaskId);
     final id = _metadata.newId();
@@ -54,6 +55,7 @@ final class SqliteNoteRepository implements NoteRepository {
   @override
   Future<NoteEntity> update(String id, NoteInput input) =>
       _db.transaction(() async {
+        input.validate();
         final row = await _required(id);
         if (input.categoryId != row.categoryId) {
           await requireActiveCategory(_db, input.categoryId);
