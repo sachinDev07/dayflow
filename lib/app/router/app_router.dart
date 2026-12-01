@@ -10,9 +10,9 @@ import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/categories_screen.dart';
 import '../../features/settings/presentation/settings_info_screen.dart';
 import '../../features/reminders/presentation/reminder_settings_screen.dart';
+import '../../features/insights/presentation/insights_screen.dart';
 import '../shell/app_destination.dart';
 import '../shell/app_shell.dart';
-import '../shell/destination_placeholder.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -36,7 +36,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   AppDestination.calendar => const CalendarScreen(),
                   AppDestination.notes => const NotesScreen(),
                   AppDestination.settings => const SettingsScreen(),
-                  _ => DestinationPlaceholder(destination: destination),
+                  AppDestination.insights => const InsightsScreen(),
                 },
               ),
             ),

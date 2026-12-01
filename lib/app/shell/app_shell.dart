@@ -68,7 +68,8 @@ class AppShell extends StatelessWidget {
                         ),
                         if (destination == AppDestination.home ||
                             destination == AppDestination.calendar ||
-                            destination == AppDestination.notes)
+                            destination == AppDestination.notes ||
+                            destination == AppDestination.insights)
                           IconButton(
                             tooltip: 'Reminder settings',
                             onPressed: () => context.go('/settings/reminders'),
